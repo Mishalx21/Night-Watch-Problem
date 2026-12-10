@@ -1,0 +1,10 @@
+{
+  // Type-check only (npm run typecheck): the service AND its tests, with the same compiler
+  // options as the build. tsconfig.json still builds only src/ into dist/.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}
