@@ -5,7 +5,7 @@ import {
   applyVerdict, available, creditInternalReceiver, credit, debit, freeze, isFrozen, reserve, takeHoldCapacity,
 } from './ledger.js';
 import { evaluate } from './rules/index.js';
-import type { Resp, Session, Slot } from './session.js';
+import type { Resp, Session, Slot } from './state.js';
 import { explainFrozen, explainFunds, explainMoneyIn, explainRules } from './explain.js';
 
 export const ACK = Object.freeze({ decision: 'ACK', reason_codes: ['NONE'], matched_rules: [], actions: [] });

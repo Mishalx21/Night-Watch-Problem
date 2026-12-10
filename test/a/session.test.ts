@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleEvent, resetSessions, setProcessor, type Resp, type Session, type Slot } from '../../src/session.js';
+import { handleEvent, resetSessions, setProcessor } from '../../src/session.js';
+import type { Resp, Session, Slot } from '../../src/state.js';
 
 const GAP = 150; // ms; the real nights use 1500
 let order: number[] = [];

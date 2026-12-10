@@ -1,45 +1,14 @@
 // OWNER: member A. Sessions, ordering, duplicates, gap give-up (PS §6; plan §3).
 import { MONEY_IN, MONEY_OUT, type CompiledRuleset, type Ev, type RulesetJson } from './contracts.js';
 import { compileRuleset } from './rules/index.js';
+import type { Account, Deferred, Resp, Session, Slot } from './state.js';
 import { stableStringify } from './util.js';
 import { validate } from './validate.js';
 
-export interface Resp { status: number; body: object }
-
-interface Deferred<T> { promise: Promise<T>; resolve: (v: T) => void }
 function deferred<T>(): Deferred<T> {
   let resolve!: (v: T) => void;
   const promise = new Promise<T>((r) => { resolve = r; });
   return { promise, resolve };
-}
-
-export interface Slot {
-  seq: number;
-  ev: Ev;
-  canonical: string;                       // stableStringify(ev without received_at), decision D3
-  state: 'pending' | 'processing' | 'done';
-  done: Deferred<Resp>;                    // every HTTP waiter for this seq awaits this
-  response?: Resp;                         // set when done
-  compile?: Promise<CompiledRuleset>;      // SESSION_START / RULES_UPDATE: started at ARRIVAL
-}
-
-export interface Account { available: number; frozen: boolean }
-export interface Hold { accountId: string; amount: number; open: boolean; ev: Ev }
-
-export interface Session {
-  id: string;
-  config: Record<string, any>;
-  slots: Map<number, Slot>;                // every seq that has arrived validly, kept forever
-  givenUp: Set<number>;
-  nextSeq: number;
-  draining: boolean;
-  gapTimer: NodeJS.Timeout | null;
-  history: Ev[];                           // processed valid events, seq order
-  rulesetP: Promise<CompiledRuleset> | null; // set when SESSION_START / RULES_UPDATE is PROCESSED (D7)
-  accounts: Map<string, Account>;
-  holds: Map<number, Hold>;
-  holdUsage: Map<string, number>;          // "YYYY-MM-DDTHH" (Dhaka) -> HOLDs taken
-  confirmedFraudPayees: Set<string>;
 }
 
 export type Processor = (s: Session, slot: Slot) => Promise<Resp>;

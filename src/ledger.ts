@@ -2,7 +2,7 @@
 // Every account stores its AVAILABLE balance: opening + credits − approved debits − open holds.
 // All functions are synchronous: no await can interleave between reading and writing a balance.
 import type { Ev } from './contracts.js';
-import type { Session } from './session.js';
+import type { Session } from './state.js';
 
 export const available = (s: Session, acct: string): number => s.accounts.get(acct)!.available;
 export const isFrozen = (s: Session, acct: string): boolean => s.accounts.get(acct)!.frozen;
