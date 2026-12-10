@@ -3,6 +3,7 @@
 // Sends "seq" deliveries one at a time; each "ooo" block concurrently, in the wave's listed order,
 // 0–100 ms apart. A fresh session_id is used per run so reruns against the same server don't collide.
 import { readFileSync } from 'node:fs';
+import { isPlainObject, stableStringify } from '../src/util.js';
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const file = process.argv[2] ?? new URL('./fixtures/night0.json', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -24,18 +25,35 @@ async function send(d: Delivery) {
 }
 
 const GRADED = ['decision', 'reason_codes', 'matched_rules', 'actions', 'balance_after', 'error'];
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const show = (v: unknown) => (v === undefined ? 'absent' : JSON.stringify(v));
+/** Top-level fields: absent and null are the same (PS §8.2: balance_after may be omitted or null).
+ *  Key order never matters, as in the grader's field-by-field comparison. */
+const sameField = (a: unknown, b: unknown) => stableStringify(a ?? null) === stableStringify(b ?? null);
 
-function diff(d: Delivery, got: { status: number; body: any }): string[] {
-  const out: string[] = [];
-  if (got.status !== d.status) out.push(`status ${got.status} ≠ ${d.status}`);
+/** problems = graded checks that fail; warnings = spec breaches that are not graded. */
+function diff(d: Delivery, got: { status: number; body: any }): { problems: string[]; warnings: string[] } {
+  const problems: string[] = [];
+  const warnings: string[] = [];
+  if (got.status !== d.status) problems.push(`status ${got.status} ≠ ${d.status}`);
   for (const k of GRADED) {
-    if (!same(got.body?.[k], d.body?.[k])) out.push(`${k} ${JSON.stringify(got.body?.[k])} ≠ ${JSON.stringify(d.body?.[k])}`);
+    if (!sameField(got.body?.[k], d.body?.[k])) problems.push(`${k} ${show(got.body?.[k])} ≠ ${show(d.body?.[k])}`);
   }
-  for (const [k, v] of Object.entries(d.body?.facts ?? {})) {
-    if (!same(got.body?.facts?.[k], v)) out.push(`facts.${k} ${JSON.stringify(got.body?.facts?.[k])} ≠ ${JSON.stringify(v)}`);
+  // facts (PS §8.2): every expected fact must be PRESENT; a missing value is sent as null, never left out.
+  const want: Record<string, unknown> = isPlainObject(d.body?.facts) ? d.body.facts : {};
+  const have: Record<string, unknown> = isPlainObject(got.body?.facts) ? got.body.facts : {};
+  for (const [k, v] of Object.entries(want)) {
+    if (!Object.hasOwn(have, k)) problems.push(`facts.${k} absent ≠ ${show(v)} (a missing value must be sent as null)`);
+    else if (stableStringify(have[k]) !== stableStringify(v)) problems.push(`facts.${k} ${show(have[k])} ≠ ${show(v)}`);
   }
-  return out;
+  if (isPlainObject(d.body?.facts)) {
+    for (const k of Object.keys(have)) {
+      if (!Object.hasOwn(want, k)) warnings.push(`extra fact ${k}=${show(have[k])} (do not echo event.* or features no enabled rule reads)`);
+    }
+  }
+  if (typeof d.body?.explanation === 'string' && typeof got.body?.explanation !== 'string') {
+    warnings.push('explanation missing (required on money events, not scored)');
+  }
+  return { problems, warnings };
 }
 
 async function main() {
@@ -57,9 +75,10 @@ async function main() {
   let pass = 0;
   for (const d of deliveries) {
     const got = results.get(d)!;
-    const problems = diff(d, got);
+    const { problems, warnings } = diff(d, got);
     if (!problems.length) pass++;
-    console.log(`${problems.length ? 'FAIL' : 'PASS'}  seq ${String(d.event.seq).padStart(3)}  ${d.event.type.padEnd(16)} ${String(got.ms).padStart(5)} ms${problems.length ? '\n      ' + problems.join('\n      ') : ''}`);
+    const lines = [...problems, ...warnings.map((w) => `warn: ${w}`)];
+    console.log(`${problems.length ? 'FAIL' : 'PASS'}  seq ${String(d.event.seq).padStart(3)}  ${d.event.type.padEnd(16)} ${String(got.ms).padStart(5)} ms${lines.length ? '\n      ' + lines.join('\n      ') : ''}`);
   }
   console.log(`\n${pass}/${deliveries.length} passed`);
   process.exitCode = pass === deliveries.length ? 0 : 1;
