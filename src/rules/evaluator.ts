@@ -89,8 +89,9 @@ export const evaluate: EvaluateFn = (rsIn, ev, ctx) => {
     ? matched[0]!.then.decision
     : matched.reduce<Decision>((d, r) => (SEV[r.then.decision] > SEV[d] ? r.then.decision : d), 'APPROVE');
 
-  // D2: reasons of all matched rules in order, de-duplicated; NONE dropped if a real reason exists
-  let reasons = [...new Set(matched.map((r) => r.then.reason))];
+  // Organizer clarification: reasons come ONLY from matched rules whose decision is the winning one,
+  // in evaluation order, de-duplicated; NONE dropped if a real reason exists.
+  let reasons = [...new Set(matched.filter((r) => r.then.decision === decision).map((r) => r.then.reason))];
   if (reasons.some((x) => x !== 'NONE')) reasons = reasons.filter((x) => x !== 'NONE');
 
   return {
