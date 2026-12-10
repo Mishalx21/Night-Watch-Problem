@@ -1,6 +1,6 @@
-// OWNER: member A. HTTP layer (PS §5, §8.4; plan §1). Run as ONE process: state lives in memory.
+// OWNER: member A. HTTP layer (PS §5, §8.4; plan §1): builds the Express app, never listens.
+// The process entry point is src/main.ts. Run as ONE process: state lives in memory.
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { pathToFileURL } from 'node:url';
 import { processEvent } from './pipeline.js';
 import { handleEvent, setProcessor } from './session.js';
 import { isPlainObject } from './util.js';
@@ -49,15 +49,4 @@ export function createApp(): express.Express {
     res.status(400).json({ error: 'MALFORMED_JSON' });
   });
   return app;
-}
-
-process.on('unhandledRejection', (e) => log('unhandledRejection', e));
-process.on('uncaughtException', (e) => log('uncaughtException', e));
-
-// Start only when run directly (node dist/server.js / tsx src/server.ts), not when imported by tests.
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const port = Number(process.env.PORT) || 3000;
-  const server = createApp().listen(port, () => log(`Night Watch listening on :${port}`));
-  server.keepAliveTimeout = 65_000;                 // longer than typical proxy idle timeouts
-  server.headersTimeout = 66_000;
 }
