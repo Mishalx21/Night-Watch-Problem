@@ -1,0 +1,42 @@
+{
+  "name": "night-watch",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:a": "vitest run test/a --passWithNoTests",
+    "test:b": "vitest run test/b --passWithNoTests",
+    "replay": "tsx test/replayNight0.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mishalx21/Night-Watch-Problem.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Mishalx21/Night-Watch-Problem/issues"
+  },
+  "homepage": "https://github.com/Mishalx21/Night-Watch-Problem#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}
