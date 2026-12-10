@@ -6,7 +6,7 @@ import type { Body } from '../../src/rules/normalize.js';
 import { canonBody } from './compiler.test.js';
 
 try { process.loadEnvFile(); } catch { /* no .env */ }
-const hasKey = !!(process.env.LLM_API_KEY || process.env.GEMINI_API_KEY);
+const hasKey = !!(process.env.LLM_API_KEYS || process.env.LLM_API_KEY || process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENROUTER_API_KEY);
 
 const leaf = (fact: string, op: string, value?: unknown) => (value === undefined ? { fact, op } : { fact, op, value });
 const out = (decision: string, reason: string, stop: boolean, freeze = false) =>

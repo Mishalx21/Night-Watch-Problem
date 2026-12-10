@@ -69,7 +69,9 @@ function cond(x: unknown, depth: number, problems: string[]): Cond | null {
 export function normalize(text: string): { ok: true; body: Body } | { ok: false; problems: string[] } {
   let raw: unknown;
   try {
-    raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
+    const t = text.replace(/<think>[\s\S]*?<\/think>/gi, '');          // reasoning models may prepend thoughts
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    raw = JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
   } catch {
     return { ok: false, problems: ['the answer is not valid JSON'] };
   }
@@ -79,8 +81,12 @@ export function normalize(text: string): { ok: true; body: Body } | { ok: false;
   const problems: string[] = [];
   const when = cond(o.when, 1, problems);
   const then = o.then ?? {};
-  const decision = typeof then.decision === 'string' ? then.decision.toUpperCase() : then.decision;
-  const reason = typeof then.reason === 'string' ? then.reason.toUpperCase() : then.reason;
+  // Accept loose wording ("hold_for_analysts", "account takeover"); the outcome is re-read from the text anyway.
+  const up = (v: unknown) => (typeof v === 'string' ? v.toUpperCase().replace(/[^A-Z]+/g, '_') : v);
+  const d0 = up(then.decision);
+  const decision: any = typeof d0 === 'string' ? (['DECLINE', 'HOLD', 'APPROVE'].find((x) => d0.includes(x)) ?? d0) : d0;
+  const r0 = up(then.reason);
+  const reason: any = typeof r0 === 'string' ? ([...REASONS].find((x) => r0.includes(x)) ?? r0) : r0;
   if (!DECISIONS.has(decision)) problems.push(`then.decision must be APPROVE, HOLD or DECLINE (got ${JSON.stringify(then.decision)})`);
   if (!REASONS.has(reason)) problems.push(`then.reason must be one of ${[...REASONS].join(', ')} (got ${JSON.stringify(then.reason)})`);
   if (typeof o.stop !== 'boolean') problems.push('"stop" must be true or false');

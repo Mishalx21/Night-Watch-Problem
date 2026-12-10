@@ -3,12 +3,13 @@ import type { CompileRulesetFn } from '../contracts.js';
 import { crosscheck } from './crosscheck.js';
 import { buildRuleset } from './evaluator.js';
 import { applyOutcome, neverMatching } from './fallback.js';
-import { apiKey, availableModels, callGemini, log } from './llm.js';
+import { callLLM, log, targets, type Target } from './llm.js';
 import { normalize, type Body } from './normalize.js';
 import { SYSTEM_PROMPT, userPrompt } from './prompt.js';
 
 const CALL_TIMEOUT_MS = 3_500;
 const RULESET_DEADLINE_MS = 5_500;
+const MAX_TARGETS = 10;           // (model, key) pairs tried per rule; the ruleset deadline still caps the time
 
 /** text → compiled body. Successful compiles are kept; failures are dropped so a later night can retry. */
 const cache = new Map<string, Promise<Body | null>>();
@@ -18,14 +19,14 @@ export function seed(text: string, body: Body): void {
   cache.set(text, Promise.resolve(body));
 }
 
-/** Up to 2 attempts on one model (the 2nd with feedback). Throws only if the FIRST call fails outright. */
-async function tryModel(model: string, text: string): Promise<Body | null> {
+/** Up to 2 attempts on one (model, key) (the 2nd with feedback). Throws only if the FIRST call fails outright. */
+async function tryModel(t: Target, text: string): Promise<Body | null> {
   let feedback: { previous: string; problems: string[] } | undefined;
   let best: { body: Body; issues: number } | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     let answer: string;
     try {
-      answer = await callGemini(model, SYSTEM_PROMPT, userPrompt(text, feedback), CALL_TIMEOUT_MS);
+      answer = await callLLM(t, SYSTEM_PROMPT, userPrompt(text, feedback), CALL_TIMEOUT_MS);
     } catch (e) {
       if (attempt === 0) throw e;                         // let the caller move on to the next model
       log(`compiler: retry failed (${(e as Error).message}); keeping the first answer`);
@@ -47,14 +48,17 @@ async function tryModel(model: string, text: string): Promise<Body | null> {
 }
 
 async function compileText(text: string): Promise<Body | null> {
-  if (!apiKey()) {
-    log('compiler: LLM_API_KEY not set → never-matching rule');
+  if (targets().length === 0) {
+    log('compiler: no LLM key set (LLM_API_KEYS / GROQ_API_KEY / OPENROUTER_API_KEY) → never-matching rule');
     return null;
   }
-  for (const model of availableModels()) {
+  for (const t of targets().slice(0, MAX_TARGETS)) {
     try {
-      const body = await tryModel(model, text);
-      if (body) return body;
+      const body = await tryModel(t, text);
+      if (body) {
+        if (process.env.LLM_DEBUG) log(`compiler: compiled by ${t.name} ${t.model} key#${t.keyNo}: ${text.slice(0, 50)}…`);
+        return body;
+      }
     } catch (e) {
       log(`compiler: ${(e as Error).message}`);
     }
