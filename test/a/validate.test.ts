@@ -67,10 +67,10 @@ describe('envelope', () => {
     '2026-12-10T23:60:00+06:00', '2026-12-10T23:00:00', '2026-12-10T17:00:00Z', '2026-12-10 23:00:00+06:00', 5,
   ])('ts %s → INVALID_FIELD', (ts) => expect(err({ ...v('LOGIN'), ts, received_at: ts })).toBe('INVALID_FIELD'));
   it('session_id not a string → INVALID_FIELD', () => expect(err({ ...v('LOGIN'), session_id: 14 })).toBe('INVALID_FIELD'));
-  it('type not a string → INVALID_FIELD (D4)', () => expect(err({ ...v('LOGIN'), type: 7 })).toBe('INVALID_FIELD'));
+  it('type not a string → INVALID_FIELD', () => expect(err({ ...v('LOGIN'), type: 7 })).toBe('INVALID_FIELD'));
   it('unknown type → UNKNOWN_TYPE', () => expect(err({ ...v('LOGIN'), type: 'PAYMENT' })).toBe('UNKNOWN_TYPE'));
   it('lower-case type → UNKNOWN_TYPE', () => expect(err({ ...v('LOGIN'), type: 'login' })).toBe('UNKNOWN_TYPE'));
-  it('received_at earlier than ts → INVALID_FIELD (D6)', () =>
+  it('received_at earlier than ts → INVALID_FIELD', () =>
     expect(err({ ...v('LOGIN'), received_at: '2026-12-10T22:39:59+06:00' })).toBe('INVALID_FIELD'));
 });
 

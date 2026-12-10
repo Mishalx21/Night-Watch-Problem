@@ -53,7 +53,7 @@ describe('ordering', () => {
     expect(await handleEvent(ev(2))).toEqual({ status: 409, body: { error: 'STALE_SEQ' } });
   });
 
-  it('gives up a whole run of lost seqs in ONE wait (D5)', async () => {
+  it('gives up a whole run of lost seqs in ONE wait', async () => {
     await handleEvent(start());
     const t0 = Date.now();
     await handleEvent(ev(5));                                  // 2, 3, 4 lost
@@ -97,7 +97,7 @@ describe('duplicates', () => {
   it('same payload while pending, processing and done → the first answer, processed once', async () => {
     await handleEvent(start());
     const pending = handleEvent(ev(3));                       // waits for 2
-    const dupPending = handleEvent(ev(3, 'S', { received_at: '2026-12-10T23:09:00+06:00' })); // D3: received_at ignored
+    const dupPending = handleEvent(ev(3, 'S', { received_at: '2026-12-10T23:09:00+06:00' })); // received_at is ignored
     const p2 = handleEvent(ev(2));
     await new Promise((r) => setTimeout(r, 10));              // 2 is now processing
     const dupProcessing = handleEvent(ev(2));

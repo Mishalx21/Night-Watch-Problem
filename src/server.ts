@@ -1,5 +1,5 @@
-// OWNER: member A. HTTP layer (PS §5, §8.4; plan §1): builds the Express app, never listens.
-// The process entry point is src/main.ts. Run as ONE process: state lives in memory.
+// HTTP layer: builds the Express app; src/main.ts starts it.
+// Run as one process: all state lives in memory.
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { processEvent } from './pipeline.js';
 import { SessionStore } from './session.js';

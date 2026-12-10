@@ -1,5 +1,4 @@
-// SHARED CONTRACT between member A (the bank) and member B (the brain).
-// FROZEN after S0 setup: change only with both members agreeing (SOLUTION_PLAN §11.3).
+// Types shared by the service and the rules engine (src/rules).
 
 export type EventType =
   | 'ANALYST_VERDICT' | 'BENEFICIARY_ADD' | 'BILL_PAY' | 'CARD_TXN' | 'DEVICE_CHANGE'
@@ -25,10 +24,10 @@ export interface RulesetJson {
   rules: { id: string; priority: number; enabled: boolean; text: string }[];
 }
 
-/** B owns the inside; opaque to A. */
+/** Compiled form of a ruleset; only src/rules looks inside. */
 export interface CompiledRuleset { readonly __brand: 'CompiledRuleset' }
 
-// ---------- B provides, A calls (implementations exported from src/rules/index.ts) ----------
+// ---------- Rules engine API (implemented in src/rules/index.ts) ----------
 /** Never rejects. Always keeps rs.default. Rules that cannot be compiled become never-matching. */
 export type CompileRulesetFn = (rs: RulesetJson) => Promise<CompiledRuleset>;
 /** Pure and synchronous. Never throws. */
@@ -42,7 +41,7 @@ export interface RuleResult {
   facts: Record<string, FactValue>; // every built-in fact / feature read by an enabled rule; null = missing
 }
 
-// ---------- A provides, B reads ----------
+// ---------- Night state passed to evaluate() ----------
 export interface EvalContext {
   history: readonly Ev[];           // processed valid events, seq order, EXCLUDING the current one
   availableBalance: number;         // of ev.account_id just before this event

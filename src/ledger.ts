@@ -1,4 +1,4 @@
-// OWNER: member A. Money state of one night (PS §10; plan §4).
+// Money state of one night.
 // Every account stores its AVAILABLE balance: opening + credits − approved debits − open holds.
 // All functions are synchronous: no await can interleave between reading and writing a balance.
 import type { Ev } from './contracts.js';
@@ -33,7 +33,7 @@ export function reserve(s: Session, seq: number, ev: Ev): void {
 /** Hour bucket on the Dhaka clock of the held event's ts. The date is part of the key (nights cross midnight). */
 const bucket = (ts: string): string => ts.slice(0, 13);
 
-/** Takes one unit of this hour's analyst capacity. false = capacity already used up (PS §10.3). */
+/** Takes one unit of this hour's analyst capacity. false = capacity already used up. */
 export function takeHoldCapacity(s: Session, ts: string): boolean {
   const k = bucket(ts);
   const used = s.holdUsage.get(k) ?? 0;
@@ -43,7 +43,7 @@ export function takeHoldCapacity(s: Session, ts: string): boolean {
 }
 
 /**
- * ANALYST_VERDICT (PS §10.4). Only an already-PROCESSED earlier event can be affected.
+ * ANALYST_VERDICT. Only an already-processed earlier event can be affected.
  * - open HOLD + FRAUD: release the reservation to the sender.
  * - open HOLD + LEGIT: capture it (already reserved); an INTERNAL transfer credits the receiver now.
  * - FRAUD on any processed TRANSFER, whatever its decision: its payee becomes a confirmed fraudster.

@@ -1,5 +1,3 @@
-// SHARED, FROZEN after S0.
-
 export const isSafeInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
 
 export const isPlainObject = (v: unknown): v is Record<string, any> =>

@@ -1,6 +1,5 @@
-// OWNER: member B. Public entry of the rules engine; member A imports ONLY from this file.
-// S0 STUB: every ruleset evaluates to its default decision, with no matched rules and no facts.
-// B replaces the implementations behind these two exports; the signatures stay as in contracts.ts.
+// Rules engine entry point: the rest of the app imports only from this file.
+// Stub: every ruleset evaluates to its default decision, with no matched rules and no facts.
 import type { CompileRulesetFn, CompiledRuleset, EvaluateFn, RulesetJson } from '../contracts.js';
 
 interface StubRuleset extends CompiledRuleset { def: RulesetJson['default'] }

@@ -1,4 +1,4 @@
-// OWNER: member A. Processes ONE event, in seq order, for its session (PS §10.2; plan §4).
+// Processes one event of a night, in seq order.
 // Called only by the drain loop in session.ts, so events of one night never interleave.
 import { MONEY_IN, MONEY_OUT, type Ev } from './contracts.js';
 import {
@@ -22,7 +22,7 @@ async function respond(s: Session, slot: Slot, ev: Ev): Promise<Resp> {
   switch (ev.type) {
     case 'SESSION_START':
     case 'RULES_UPDATE':
-      // The ruleset takes effect NOW, in seq order (decision D7). Its compile started at arrival;
+      // The ruleset takes effect at this seq. Its compile started on arrival;
       // the ACK does not wait for it: only the next money event awaits rulesetP.
       s.rulesetP = slot.compile!;
       return ok(ACK);
@@ -35,7 +35,7 @@ async function respond(s: Session, slot: Slot, ev: Ev): Promise<Resp> {
   return ok(ACK);
 }
 
-/** Step 1: money in is always credited, even into a frozen account. No rules. */
+/** Money in: always credited, even into a frozen account. No rules. */
 function moneyIn(s: Session, ev: Ev): Resp {
   credit(s, ev.account_id, ev.amount);
   return ok({
@@ -49,14 +49,14 @@ async function moneyOut(s: Session, ev: Ev): Promise<Resp> {
   const acct: string = ev.account_id;
   const amount: number = ev.amount;
 
-  // Step 2: frozen account.
+  // Frozen account.
   if (isFrozen(s, acct)) {
     return ok({
       decision: 'DECLINE', reason_codes: ['ACCOUNT_FROZEN'], matched_rules: [], actions: [],
       balance_after: available(s, acct), explanation: explainFrozen(acct),
     });
   }
-  // Step 3: funds.
+  // Funds.
   const availBefore = available(s, acct);
   if (availBefore < amount) {
     return ok({
@@ -65,7 +65,7 @@ async function moneyOut(s: Session, ev: Ev): Promise<Resp> {
     });
   }
 
-  // Step 4: rule engine. The only await; nothing else of this night runs meanwhile (drain loop).
+  // Rule engine. The only await; nothing else of this night runs meanwhile (drain loop).
   if (!s.rulesetP) throw new Error('no ruleset in force');
   const rs = await s.rulesetP;
   const r = evaluate(rs, ev, {
@@ -74,7 +74,7 @@ async function moneyOut(s: Session, ev: Ev): Promise<Resp> {
   let decision: string = r.decision;
   let reasons = r.reasonCodes;
 
-  // Step 5: hold capacity (applies to a HOLD from the default too).
+  // Hold capacity (also applies to a HOLD from the default).
   let capacityExceeded = false;
   if (decision === 'HOLD' && !takeHoldCapacity(s, ev.ts)) {
     decision = 'APPROVE';
@@ -82,7 +82,7 @@ async function moneyOut(s: Session, ev: Ev): Promise<Resp> {
     capacityExceeded = true;
   }
 
-  // Step 6: freeze, only when a matched DECLINE rule says so.
+  // Freeze, only when a matched DECLINE rule says so.
   let actions: object[] = [];
   let froze: string | null = null;
   if (decision === 'DECLINE' && r.freeze) {
@@ -91,7 +91,7 @@ async function moneyOut(s: Session, ev: Ev): Promise<Resp> {
     froze = acct;
   }
 
-  // Step 7: apply the money effect.
+  // Apply the money effect.
   if (decision === 'APPROVE') {
     debit(s, acct, amount);
     creditInternalReceiver(s, ev);

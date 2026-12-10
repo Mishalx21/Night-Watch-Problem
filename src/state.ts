@@ -1,6 +1,5 @@
-// OWNER: member A. The per-night state, as types only (PS §5, §6, §10).
-// No logic lives here, so the ledger, the pipeline and the ordering layer can all share
-// these shapes without depending on one another.
+// Per-night state types. No logic here, so ledger, pipeline and session can share them
+// without depending on one another.
 import type { CompiledRuleset, Ev } from './contracts.js';
 
 /** One HTTP answer: a status and its JSON body. Stored per seq and replayed to duplicates. */
@@ -12,7 +11,7 @@ export interface Deferred<T> { promise: Promise<T>; resolve: (v: T) => void }
 export interface Slot {
   seq: number;
   ev: Ev;
-  canonical: string;                       // stableStringify(ev without received_at), decision D3
+  canonical: string;                       // stableStringify(ev) without received_at, for duplicate checks
   state: 'pending' | 'processing' | 'done';
   done: Deferred<Resp>;                    // every HTTP waiter for this seq awaits this
   response?: Resp;                         // set when done
@@ -32,7 +31,7 @@ export interface Session {
   draining: boolean;
   gapTimer: NodeJS.Timeout | null;
   history: Ev[];                           // processed valid events, seq order
-  rulesetP: Promise<CompiledRuleset> | null; // set when SESSION_START / RULES_UPDATE is PROCESSED (D7)
+  rulesetP: Promise<CompiledRuleset> | null; // ruleset in force; set when SESSION_START / RULES_UPDATE is processed
   accounts: Map<string, Account>;
   holds: Map<number, Hold>;
   holdUsage: Map<string, number>;          // "YYYY-MM-DDTHH" (Dhaka) -> HOLDs taken

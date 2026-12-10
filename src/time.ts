@@ -1,4 +1,4 @@
-// SHARED, FROZEN after S0. Every valid timestamp is "YYYY-MM-DDTHH:MM:SS+06:00" (Dhaka time).
+// Every valid timestamp is "YYYY-MM-DDTHH:MM:SS+06:00" (Dhaka time).
 // Date.parse alone is NOT enough: it accepts 2026-02-30, 2026-02-29 and hour 24.
 
 const TS_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\+06:00$/;

@@ -64,7 +64,7 @@ describe('non-money events', () => {
   });
 });
 
-describe('money pipeline (PS §10.2)', () => {
+describe('money pipeline', () => {
   it('approve debits; money in credits; balance_after and explanation are set', async () => {
     await startNight();
     const a = await send(transfer(300));

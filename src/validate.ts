@@ -1,4 +1,4 @@
-// OWNER: member A. Stateless validation of one parsed JSON object (PS §7, §8.4; plan §2).
+// Stateless validation of one parsed JSON object.
 // Session-dependent checks (UNKNOWN_SESSION, UNKNOWN_ACCOUNT) live in session.ts.
 import { EVENT_TYPES, type Ev } from './contracts.js';
 import { isDate, isTs, tsMs } from './time.js';
@@ -7,7 +7,7 @@ import { isPlainObject, isSafeInt } from './util.js';
 export type VResult = { ok: true; ev: Ev } | { ok: false; error: string };
 
 type Problem = 'MISSING' | 'INVALID' | null;
-/** Checks the value at obj[key]. `present` = the key exists with a non-null value. */
+/** Checks one field of an object: null when it is fine. */
 type Check = (obj: Record<string, any>) => Problem;
 
 const SEGMENTS = new Set(['STUDENT', 'SALARIED', 'BUSINESS', 'ELDERLY', 'EXPAT_FAMILY', 'GENERAL']);
@@ -85,7 +85,7 @@ const TYPE_FIELDS: Record<string, Check[]> = {
   MFS_CASHOUT: [CUSTOMER, ACCOUNT_ID, AMOUNT, req('agent_id', isStr), req('geo', isStr), MEMO],
   PASSWORD_RESET: [CUSTOMER, req('device_id', isStr), req('method', isStr)],
   REMITTANCE_IN: [CUSTOMER, ACCOUNT_ID, AMOUNT, req('source_country', isStr)],
-  // A ruleset from the grader is always well-formed (RL §1.1); only its presence and type are checked.
+  // Rulesets from the grader are always well-formed; only presence and type are checked.
   RULES_UPDATE: [req('rules', isPlainObject)],
   SALARY_CREDIT: [CUSTOMER, ACCOUNT_ID, AMOUNT, req('source', isStr)],
   SESSION_END: [],
@@ -112,20 +112,20 @@ function toError(p: Problem): string | null {
 }
 
 export function validate(o: Record<string, any>): VResult {
-  // 1. Envelope presence.
+  // Envelope presence.
   for (const k of ENVELOPE_PRESENT) {
     if (!Object.hasOwn(o, k) || o[k] === null) return { ok: false, error: 'MISSING_FIELD' };
   }
-  // 2. Envelope types. A non-string type is INVALID_FIELD (decision D4).
+  // Envelope types. A non-string type is INVALID_FIELD.
   if (!isStr(o.session_id) || !isPosInt(o.seq) || !isStr(o.type) || !isTs(o.ts) || !isTs(o.received_at)) {
     return { ok: false, error: 'INVALID_FIELD' };
   }
-  // 3. Known type.
+  // Known type.
   if (!EVENT_TYPES.has(o.type)) return { ok: false, error: 'UNKNOWN_TYPE' };
-  // 4. Type fields: MISSING beats INVALID.
+  // Type fields: MISSING beats INVALID.
   const err = toError(worst(TYPE_FIELDS[o.type].map((c) => c(o))));
   if (err) return { ok: false, error: err };
-  // 5. Stated guarantee: received_at is never earlier than ts (decision D6).
+  // received_at is never earlier than ts.
   if (tsMs(o.received_at) < tsMs(o.ts)) return { ok: false, error: 'INVALID_FIELD' };
   return { ok: true, ev: o as Ev };
 }

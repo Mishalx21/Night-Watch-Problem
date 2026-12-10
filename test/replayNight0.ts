@@ -1,4 +1,4 @@
-// OWNER: member A. Replays a Night file against a running service and diffs every graded field.
+// Replays a Night file against a running service and diffs every graded field.
 // Usage:  BASE_URL=http://localhost:3000 npm run replay [-- path/to/night.json]
 // Sends "seq" deliveries one at a time; each "ooo" block concurrently, in the wave's listed order,
 // 0–100 ms apart. A fresh session_id is used per run so reruns against the same server don't collide.
@@ -26,7 +26,7 @@ async function send(d: Delivery) {
 
 const GRADED = ['decision', 'reason_codes', 'matched_rules', 'actions', 'balance_after', 'error'];
 const show = (v: unknown) => (v === undefined ? 'absent' : JSON.stringify(v));
-/** Top-level fields: absent and null are the same (PS §8.2: balance_after may be omitted or null).
+/** Top-level fields: absent and null are the same (balance_after may be omitted or null).
  *  Key order never matters, as in the grader's field-by-field comparison. */
 const sameField = (a: unknown, b: unknown) => stableStringify(a ?? null) === stableStringify(b ?? null);
 
@@ -38,7 +38,7 @@ function diff(d: Delivery, got: { status: number; body: any }): { problems: stri
   for (const k of GRADED) {
     if (!sameField(got.body?.[k], d.body?.[k])) problems.push(`${k} ${show(got.body?.[k])} ≠ ${show(d.body?.[k])}`);
   }
-  // facts (PS §8.2): every expected fact must be PRESENT; a missing value is sent as null, never left out.
+  // facts: every expected fact must be present; a missing value is sent as null, never left out.
   const want: Record<string, unknown> = isPlainObject(d.body?.facts) ? d.body.facts : {};
   const have: Record<string, unknown> = isPlainObject(got.body?.facts) ? got.body.facts : {};
   for (const [k, v] of Object.entries(want)) {

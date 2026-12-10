@@ -1,6 +1,5 @@
-// OWNER: member A. Process entry point: always starts the server, however it is launched
-// (node, npm start, tsx, a process manager, a symlinked path). Tests import createApp from
-// server.ts instead, so nothing here runs under test.
+// Process entry point: always starts the server, however it is launched.
+// Tests import createApp from server.ts, so nothing here runs under test.
 import { createApp } from './server.js';
 
 const log = (...a: unknown[]) => console.error(new Date().toISOString(), ...a);

@@ -1,4 +1,4 @@
-// OWNER: member A. Human-readable explanation for money events (PS §8.2). Not scored; must be faithful.
+// Human-readable explanation for money events. Not scored, but must match the decision.
 import type { FactValue } from './contracts.js';
 
 const factsText = (facts: Record<string, FactValue>): string => {

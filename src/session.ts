@@ -1,4 +1,4 @@
-// OWNER: member A. Sessions, ordering, duplicates, gap give-up (PS §6; plan §3).
+// Nights, seq ordering, duplicates and gap give-up.
 import { MONEY_IN, MONEY_OUT, type CompiledRuleset, type Ev, type RulesetJson } from './contracts.js';
 import { compileRuleset } from './rules/index.js';
 import type { Account, Deferred, Resp, Session, Slot } from './state.js';
@@ -33,7 +33,7 @@ function newSession(ev: Ev): Session {
   };
 }
 
-/** UNKNOWN_ACCOUNT (PS §8.4): a money event's account, or an INTERNAL transfer's payee, not in config. */
+/** UNKNOWN_ACCOUNT: a money event's account, or an INTERNAL transfer's payee, not in config. */
 function accountError(s: Session, ev: Ev): string | null {
   if (!MONEY_IN.has(ev.type) && !MONEY_OUT.has(ev.type)) return null;
   if (!s.accounts.has(ev.account_id)) return 'UNKNOWN_ACCOUNT';
@@ -134,7 +134,7 @@ export class SessionStore {
     }
   }
 
-  /** Give up every missing seq below the lowest waiting one, in one go (decision D5). */
+  /** Give up every missing seq below the lowest waiting one, in one go. */
   private onGap(s: Session): void {
     s.gapTimer = null;
     if (s.draining) return;                     // drain re-arms the timer when it finishes
