@@ -1,4 +1,4 @@
-// Member B — cheap checks of the compiled rule against the text (plan §7.4).
+// Cheap checks of a compiled rule against its English text.
 // The outcome (decision/reason/freeze/stop) is fixed separately by applyOutcome, so only the condition is checked here.
 import type { Cond } from './conditions.js';
 import type { Body } from './normalize.js';

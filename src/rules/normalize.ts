@@ -1,4 +1,4 @@
-// Member B — post-LLM normalisation (plan §7.3): structure check + look-alike family remap.
+// Checks the model's JSON answer and repairs it: structure, loose outcome words, look-alike feature names.
 import type { Decision } from '../contracts.js';
 import type { Cond } from './conditions.js';
 import type { CompiledRule } from './evaluator.js';
@@ -12,7 +12,7 @@ export const DECISIONS = new Set<Decision>(['APPROVE', 'HOLD', 'DECLINE']);
 export const REASONS = new Set(['ACCOUNT_TAKEOVER', 'MULE_ACTIVITY', 'SOCIAL_ENGINEERING_SCAM', 'CARD_TESTING', 'DORMANT_REACTIVATION', 'NONE']);
 const MAX_DEPTH = 8;
 
-/** The window decides the keyword among look-alike features (plan §7.3). */
+/** The window decides the keyword among look-alike features. */
 export function remapFact(name: string): string {
   let m = /^f\.out_(?:count|cnt)_(\d+)m$/.exec(name);
   if (m) {

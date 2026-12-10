@@ -1,4 +1,4 @@
-// Member B — the keyword table as data (RL §2, plan §5.5).
+// The keyword table as data (RL §2): built-in facts and every f.* feature.
 import type { Ev, EventType } from '../contracts.js';
 
 export const BUILTIN_FACTS: ReadonlySet<string> = new Set([

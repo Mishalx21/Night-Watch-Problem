@@ -1,4 +1,4 @@
-// Member B — evaluate() (RL §1.1–1.3, plan §6.1, decisions D1/D2).
+// evaluate(): runs the compiled rules on one event and returns decision, reasons, matches and facts (RL §1.1–1.3).
 import type { CompiledRuleset, Decision, EvaluateFn, FactValue, RulesetJson } from '../contracts.js';
 import { getPath } from '../util.js';
 import { evalCond, type Cond } from './conditions.js';
@@ -46,7 +46,7 @@ export function buildRuleset(def: RulesetJson['default'], rules: CompiledRule[])
   return { __brand: 'CompiledRuleset', def, rules: sorted, factNames: [...names] } as Ruleset;
 }
 
-/** D1: how matched decisions combine. 'severity' = most severe wins; 'first' = first matched rule's decision. */
+/** How matched decisions combine. 'severity' = most severe wins; 'first' = first matched rule's decision. */
 const COMBINE = 'severity' as 'severity' | 'first';
 const SEV: Record<Decision, number> = { APPROVE: 0, HOLD: 1, DECLINE: 2 };
 

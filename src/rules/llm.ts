@@ -1,4 +1,4 @@
-// Member B — the Gemini call (plain fetch, no SDK).
+// LLM calls (plain fetch, no SDK): Gemini, then OpenAI-compatible providers (Groq, OpenRouter).
 // Keys: LLM_API_KEYS="k1,k2,k3" (tried in order), else LLM_API_KEY / GEMINI_API_KEY.
 // Free-tier keys allow only a few requests per minute per (model, key), so calls rotate over every
 // (model, key) pair: best model first, and on each model every key in turn. A pair that answers 429/503

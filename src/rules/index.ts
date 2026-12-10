@@ -1,4 +1,4 @@
-// PUBLIC ENTRY of Member B's rules module (plan §11.1, §11.2). A imports ONLY this file.
+// Rules engine entry point: the rest of the app imports only from this file.
 import { compileRuleset, seed } from './compiler.js';
 import { evaluate } from './evaluator.js';
 import type { Body } from './normalize.js';

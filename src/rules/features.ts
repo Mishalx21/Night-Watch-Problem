@@ -1,4 +1,4 @@
-// Member B — generic feature engine (RL §1.6, plan §5.4).
+// Generic feature engine: every f.* keyword is computed from its FeatureDef over the night's history (RL §1.6).
 import type { Ev, FactValue } from '../contracts.js';
 import { tsMs } from '../time.js';
 import { getPath } from '../util.js';

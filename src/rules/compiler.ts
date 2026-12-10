@@ -1,4 +1,5 @@
-// Member B — compileRuleset (plan §7.1, §7.6): cache by text, all rules in parallel, deadline, never rejects.
+// compileRuleset: English rule texts → compiled rules. Cached by text, all rules in parallel,
+// a 5.5 s deadline, and it never rejects: a rule that cannot be compiled never matches.
 import type { CompileRulesetFn } from '../contracts.js';
 import { crosscheck } from './crosscheck.js';
 import { buildRuleset } from './evaluator.js';

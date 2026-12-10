@@ -1,4 +1,4 @@
-// Member B — outcome parser + last-resort rule (plan §7.6).
+// Outcome parser and last-resort rule.
 // The outcome is always said with fixed words (RL §1.7), so it can be read without the LLM.
 import type { Decision } from '../contracts.js';
 import type { Body } from './normalize.js';

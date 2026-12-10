@@ -1,4 +1,4 @@
-// Member B — built-in facts (RL §1.5, plan §5.3). undefined = missing.
+// Built-in facts: account.*, txn.*, counterparty.* (RL §1.5). undefined = missing.
 import type { Ev, EvalContext } from '../contracts.js';
 import { dhakaDate, dhakaHour, tsMs } from '../time.js';
 

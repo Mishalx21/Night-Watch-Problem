@@ -1,4 +1,4 @@
-// Member B — the LLM prompt (plan §7.2). Feature meanings are generated from the same FEATURES table the
+// The LLM prompt. Feature meanings are generated from the same FEATURES table the
 // engine computes from, so the model is never told about a feature that does not exist.
 import type { EventType } from '../contracts.js';
 import { FEATURES, type FeatureDef } from './keywords.js';

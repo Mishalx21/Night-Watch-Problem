@@ -1,4 +1,4 @@
-// Member B — conditions and operators (RL §1.3, §1.4). Every condition is true or false; nothing throws.
+// Conditions and operators (RL §1.3, §1.4). Every condition is true or false; nothing throws.
 
 export type Cond =
   | { fact: string; op: string; value?: unknown }

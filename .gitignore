@@ -2,4 +2,3 @@ SOLUTION_PLAN.md
 .env
 node_modules/
 dist/
-package-lock.json

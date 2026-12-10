@@ -15,7 +15,7 @@ The full problem is in [Night_Watch_Problem_Statement.pdf](Night_Watch_Problem_S
 |---|---|
 | HTTP API, validation, sessions, ordering, duplicates, gap give-up | Done, tested |
 | Ledger: balances, holds, hold capacity, freezes, analyst verdicts | Done, tested |
-| Rules engine: English → rules, evaluation, facts and features | In progress: [src/rules/index.ts](src/rules/index.ts) is a stub that always returns the ruleset's default |
+| Rules engine: English → rules (LLM), evaluation, facts and features | Done, tested (Night 0 passes 7/7 locally and on the deployed service) |
 
 ## API
 
@@ -37,13 +37,20 @@ npm run build && npm start   # production: compiles src/ to dist/ and runs dist/
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `3000` | HTTP port |
-| `GEMINI_API_KEY` | none | For the rules engine's English-to-rules compiler |
+| `LLM_API_KEYS` | none | Gemini API keys, comma-separated, tried in order (`LLM_API_KEY` / `GEMINI_API_KEY` also accepted for one key) |
+| `GROQ_API_KEY` | none | Optional fallback when every Gemini key is rate-limited |
+| `OPENROUTER_API_KEY` | none | Optional last fallback (free models) |
+| `LLM_MODELS`, `GROQ_MODELS`, `OPENROUTER_MODELS` | built in | Optional: override the model lists (comma-separated) |
+| `LLM_DEBUG` | off | Set to `1` to log which model and key compiled each rule |
 
-Copy [.env.example](.env.example) for local values. On a host, set them as environment variables.
+Copy [.env.example](.env.example) to `.env` for local runs; `src/main.ts` loads it at start. On a host, set them as
+environment variables. Without any key the service still runs, but every rule it has not seen before compiles to a rule
+that never matches.
 
 ### Deploying
 
-- Build command: `npm ci && npm run build`. TypeScript is a dev dependency, so the install must include dev dependencies.
+- Build command: `npm ci --include=dev && npm run build`. TypeScript is a dev dependency, so the install must include dev
+  dependencies. [railway.json](railway.json) sets this up for Railway (one replica, never sleeping, `/health` check).
 - Start command: `npm start` (runs `dist/main.js`).
 - Run **exactly one instance** and keep it **always on**. Every night lives in memory: a second
   instance would split the nights between processes, and a restart or sleep wipes every night in progress.
@@ -54,6 +61,8 @@ Copy [.env.example](.env.example) for local values. On a host, set them as envir
 npm run typecheck   # type-checks src/ and test/
 npm test            # unit and integration tests (vitest), no server needed
 ```
+
+`test/b/compiler.live.test.ts` calls the LLM for real and is skipped when no key is set.
 
 Replay the practice night against a running service:
 
@@ -91,6 +100,25 @@ main.ts ──► server.ts ──► session.ts ──► pipeline.ts ──►
 | [src/explain.ts](src/explain.ts) | The `explanation` text of money events |
 | [src/time.ts](src/time.ts), [src/util.ts](src/util.ts) | Timestamp and JSON helpers |
 
+### Rules engine ([src/rules/](src/rules/))
+
+Each rule arrives as spoken English. [compiler.ts](src/rules/compiler.ts) turns it into an exact rule:
+
+1. [prompt.ts](src/rules/prompt.ts) gives the model the whole keyword table (generated from the same
+   [keywords.ts](src/rules/keywords.ts) table the engine computes from), the desk's wording conventions and worked examples.
+2. [llm.ts](src/rules/llm.ts) asks Gemini at temperature 0 for JSON. Free-tier keys are rate-limited per model and key,
+   so it rotates over every (model, key) pair, then Groq and OpenRouter, skipping any pair that is cooling down.
+3. [normalize.ts](src/rules/normalize.ts) checks the JSON and repairs look-alike feature names (the time window decides
+   the keyword, e.g. 60 minutes is `f.out_cnt_60m`). [fallback.ts](src/rules/fallback.ts) re-reads the outcome
+   (decision, reason, freeze, stop) straight from its fixed wording. [crosscheck.ts](src/rules/crosscheck.ts) requires
+   every number and quoted string of the text to appear in the rule, and asks the model again once if not.
+4. Results are cached by text, all rules of a ruleset compile in parallel, and a 5.5 s deadline applies. A rule that
+   cannot be compiled never matches, so the service never answers `422`.
+
+[evaluator.ts](src/rules/evaluator.ts) runs the compiled rules: [conditions.ts](src/rules/conditions.ts) has the strict
+operators, [facts.ts](src/rules/facts.ts) the built-in facts and [features.ts](src/rules/features.ts) one generic engine
+for all 49 `f.*` features.
+
 How correctness under load is kept:
 
 - **One night, one event at a time.** Each night has its own queue, processed strictly in `seq`
@@ -112,9 +140,8 @@ How correctness under load is kept:
 | A ruleset cannot be compiled | Answered with the normal ACK; rules that cannot be compiled never match | The expected answer is always the ACK, so `422` would only lose marks |
 | The default decision is `HOLD` | It uses hold capacity like a rule's `HOLD` | Hold capacity applies to any final `HOLD` |
 | A bug throws while processing an event | That `seq` answers `500`; the night continues | One bad event must not block the rest of the night |
-
-Still to decide, in the rules engine: the final decision and `reason_codes` when several
-matching rules do not stop evaluation.
+| Several matching rules do not stop evaluation | The strictest decision wins (`DECLINE` > `HOLD` > `APPROVE`); `matched_rules` lists all of them | A later rule must be able to escalate an earlier `HOLD`; a `stop` rule prevents it |
+| Their `reason_codes` | Only the reasons of matched rules with the winning decision, in order, without repeats | Organizer clarification |
 
 ## Project layout
 
@@ -122,6 +149,7 @@ matching rules do not stop evaluation.
 src/                 the service (the only code that is built and deployed)
 src/rules/           the rules engine
 test/a/              tests for the service
+test/b/              tests for the rules engine (compiler.live.test.ts calls the LLM)
 test/fixtures/       Night 0, the practice night with expected answers
 test/replayNight0.ts replays a night against a running service
 tsconfig.json        build: src/ → dist/
