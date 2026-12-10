@@ -8,6 +8,9 @@ export type EventHandler = (body: Record<string, unknown>) => Promise<HttpResult
 
 const log = (...args: unknown[]) => console.error(new Date().toISOString(), ...args);
 
+// Local dev: read .env (LLM_API_KEY). On the host the variable is set in its settings and .env doesn't exist.
+try { process.loadEnvFile(); } catch { /* no .env file: fine */ }
+
 export function createApp(handleEvent: EventHandler = createSessionStore(processEvent).handleEvent) {
   const app = express();
   app.disable('x-powered-by');

@@ -1,42 +1,35 @@
 // PUBLIC ENTRY of Member B's rules module (plan §11.1, §11.2). A imports ONLY this file.
-import type { CompileRulesetFn } from '../contracts.js';
-import { buildRuleset, evaluate, type CompiledRule } from './evaluator.js';
+import { compileRuleset, seed } from './compiler.js';
+import { evaluate } from './evaluator.js';
+import type { Body } from './normalize.js';
 
-export { evaluate };
+export { compileRuleset, evaluate };
 
-type Body = Omit<CompiledRule, 'id' | 'priority'>;
-
-// TEMPORARY: Night 0 rules compiled by hand (RL §1.7), keyed by rule id.
-// Replaced by the LLM compiler (B7). Any other rule compiles to a never-matching rule.
-const HAND: Record<string, Body> = {
-  'R-ATO-02': {
-    when: { all: [
-      { fact: 'f.mins_since_sim_swap', op: 'lte', value: 60 },
-      { fact: 'counterparty.is_new', op: 'eq', value: true },
-      { any: [
-        { fact: 'event.amount', op: 'gte', value: 50000 },
-        { fact: 'f.out_count_10m', op: 'gte', value: 1 },
-      ] },
+// Night 0 texts with their official compiled form (RL §1.7), so these exact texts never need the LLM.
+const R_ATO_02: Body = {
+  when: { all: [
+    { fact: 'f.mins_since_sim_swap', op: 'lte', value: 60 },
+    { fact: 'counterparty.is_new', op: 'eq', value: true },
+    { any: [
+      { fact: 'event.amount', op: 'gte', value: 50000 },
+      { fact: 'f.out_count_10m', op: 'gte', value: 1 },
     ] },
-    then: { decision: 'DECLINE', reason: 'ACCOUNT_TAKEOVER', freeze: true },
-    stop: true,
-  },
-  'R-ATO-03': {
-    when: { all: [
-      { fact: 'f.failed_logins_45m', op: 'gte', value: 2 },
-      { fact: 'f.mins_since_sim_swap', op: 'lte', value: 60 },
-    ] },
-    then: { decision: 'HOLD', reason: 'ACCOUNT_TAKEOVER' },
-    stop: false,
-  },
+  ] },
+  then: { decision: 'DECLINE', reason: 'ACCOUNT_TAKEOVER', freeze: true },
+  stop: true,
+};
+const R_ATO_03: Body = {
+  when: { all: [
+    { fact: 'f.failed_logins_45m', op: 'gte', value: 2 },
+    { fact: 'f.mins_since_sim_swap', op: 'lte', value: 60 },
+  ] },
+  then: { decision: 'HOLD', reason: 'ACCOUNT_TAKEOVER', freeze: false },
+  stop: false,
 };
 
-const NEVER: Body = { when: { any: [] }, then: { decision: 'APPROVE', reason: 'NONE' }, stop: false };
-
-export const compileRuleset: CompileRulesetFn = async (rs) =>
-  buildRuleset(
-    rs.default,
-    rs.rules
-      .filter((r) => r.enabled)
-      .map((r) => ({ id: r.id, priority: r.priority, ...(HAND[r.id] ?? NEVER) })),
-  );
+export const NIGHT0_TEXTS: [string, Body][] = [
+  ["If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules.", R_ATO_02],
+  ["Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules.", R_ATO_02],
+  ['If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest.', R_ATO_03],
+];
+for (const [text, body] of NIGHT0_TEXTS) seed(text, body);
