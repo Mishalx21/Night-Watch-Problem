@@ -1,16 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { handleEvent, resetSessions, setProcessor } from '../../src/session.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SessionStore } from '../../src/session.js';
 import type { Resp, Session, Slot } from '../../src/state.js';
 
 const GAP = 150; // ms; the real nights use 1500
 let order: number[] = [];
 let calls = 0;
 let failOn: number | null = null;
+let store: SessionStore;
+const handleEvent = (body: Record<string, any>) => store.handleEvent(body);
 
 beforeEach(() => {
-  resetSessions();
   order = []; calls = 0; failOn = null;
-  setProcessor(async (_s: Session, slot: Slot): Promise<Resp> => {
+  store = new SessionStore(async (_s: Session, slot: Slot): Promise<Resp> => {
     calls++;
     await new Promise((r) => setTimeout(r, 50));       // simulate work, so "processing" state is observable
     if (slot.seq === failOn) throw new Error('boom');
@@ -18,6 +19,7 @@ beforeEach(() => {
     return { status: 200, body: { seq: slot.seq } };
   });
 });
+afterEach(() => store.close());
 
 const cust = { id: 'C-1', segment: 'SALARIED', age_band: '26-35', account_age_days: 1, last_active_days: 1, avg_monthly_out: 1, home_geo: 'Dhaka' };
 const ts = (seq: number) => `2026-12-10T23:${String(seq).padStart(2, '0')}:00+06:00`;

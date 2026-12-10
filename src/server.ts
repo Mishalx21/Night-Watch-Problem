@@ -2,13 +2,13 @@
 // The process entry point is src/main.ts. Run as ONE process: state lives in memory.
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { processEvent } from './pipeline.js';
-import { handleEvent, setProcessor } from './session.js';
+import { SessionStore } from './session.js';
 import { isPlainObject } from './util.js';
 
 const log = (...a: unknown[]) => console.error(new Date().toISOString(), ...a);
 
-export function createApp(): express.Express {
-  setProcessor(processEvent);
+/** The app serves one store of nights; pass one in to inspect or reset it (tests). */
+export function createApp(store: SessionStore = new SessionStore(processEvent)): express.Express {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -32,7 +32,7 @@ export function createApp(): express.Express {
       return;
     }
     try {
-      const out = await handleEvent(body);
+      const out = await store.handleEvent(body);
       res.status(out.status).json(out.body);
     } catch (e) {
       log('handleEvent failed', e);

@@ -15,15 +15,18 @@ vi.mock('../../src/rules/index.js', () => ({
   },
 }));
 
-const { handleEvent, resetSessions, setProcessor } = await import('../../src/session.js');
+const { SessionStore } = await import('../../src/session.js');
 const { processEvent } = await import('../../src/pipeline.js');
+let store = new SessionStore(processEvent);
+/** A fresh store: forgets every night, like a restarted process. */
+const resetStore = () => { store.close(); store = new SessionStore(processEvent); };
 
 const cust = { id: 'C-1', segment: 'SALARIED', age_band: '26-35', account_age_days: 1, last_active_days: 1, avg_monthly_out: 1, home_geo: 'Dhaka' };
 let seq = 1;
 let minute = 0;
 const nextTs = () => { const m = minute++; return `2026-12-10T${String(22 + Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00+06:00`; };
 const base = (type: string, extra: Record<string, unknown>) => { const ts = nextTs(); return { session_id: 'S', seq: ++seq, type, ts, received_at: ts, ...extra }; };
-const send = async (e: any) => (await handleEvent(e)).body as any;
+const send = async (e: any) => (await store.handleEvent(e)).body as any;
 
 const transfer = (amount: number, extra: Record<string, unknown> = {}) => base('TRANSFER', {
   customer: cust, account_id: 'A-1', amount, rail: 'NPSB', device_id: 'D', geo: 'Dhaka',
@@ -47,7 +50,7 @@ async function startNight(capacity = 5, def = { decision: 'APPROVE', reason: 'NO
   });
 }
 
-beforeEach(() => { resetSessions(); setProcessor(processEvent); queue.length = 0; seenCtx.length = 0; });
+beforeEach(() => { resetStore(); queue.length = 0; seenCtx.length = 0; });
 
 const ACK = { decision: 'ACK', reason_codes: ['NONE'], matched_rules: [], actions: [] };
 
@@ -112,7 +115,7 @@ describe('money pipeline (PS §10.2)', () => {
     expect((await send(transfer(10))).decision).toBe('APPROVE');
     minute = 60;                                                          // 23:00, a new hour
     expect((await send(transfer(10))).decision).toBe('HOLD');
-    resetSessions();
+    resetStore();
     await startNight(0, { decision: 'HOLD', reason: 'NONE' });
     expect((await send(transfer(10))).reason_codes).toEqual(['HOLD_CAPACITY_EXCEEDED']);
   });
