@@ -1,5 +1,3 @@
-// SHARED, FROZEN after S0 (plan §8, §11.1). Change only with both members agreeing.
-// Types only: nothing here emits runtime logic except the two Sets.
 // Types shared by the service and the rules engine (src/rules).
 
 export type EventType =
@@ -26,14 +24,12 @@ export interface RulesetJson {
   rules: { id: string; priority: number; enabled: boolean; text: string }[];
 }
 
-/** B owns the inside; opaque to A. */
+/** Compiled form of a ruleset; only src/rules looks inside. */
 export interface CompiledRuleset { readonly __brand: 'CompiledRuleset' }
 
-// ---------- B provides, A calls (implementations exported from src/rules/index.ts) ----------
-
-/** Never rejects. Always keeps rs.default. Rules that cannot be compiled become never-matching (§7.6). */
+// ---------- Rules engine API (implemented in src/rules/index.ts) ----------
+/** Never rejects. Always keeps rs.default. Rules that cannot be compiled become never-matching. */
 export type CompileRulesetFn = (rs: RulesetJson) => Promise<CompiledRuleset>;
-
 /** Pure and synchronous. Never throws. */
 export type EvaluateFn = (rs: CompiledRuleset, ev: Ev, ctx: EvalContext) => RuleResult;
 
@@ -42,13 +38,12 @@ export interface RuleResult {
   reasonCodes: string[];
   matchedRules: string[];
   freeze: boolean;                  // some matched DECLINE rule had freeze = true
-  facts: Record<string, FactValue>; // §5.6
+  facts: Record<string, FactValue>; // every built-in fact / feature read by an enabled rule; null = missing
 }
 
-// ---------- A provides, B reads ----------
-
+// ---------- Night state passed to evaluate() ----------
 export interface EvalContext {
-  history: readonly Ev[];           // processed valid events, seq order, EXCLUDING current
+  history: readonly Ev[];           // processed valid events, seq order, EXCLUDING the current one
   availableBalance: number;         // of ev.account_id just before this event
   confirmedFraudPayees: ReadonlySet<string>;
 }
