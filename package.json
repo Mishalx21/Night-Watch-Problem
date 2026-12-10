@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:a": "vitest run test/a",
     "test:b": "vitest run test/b",
-    "replay": "tsx test/replayNight0.ts"
+    "replay": "tsx test/replayNight0.ts",
+    "demo": "node demo/server.mjs"
   },
   "repository": {
     "type": "git",

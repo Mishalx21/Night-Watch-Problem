@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Watch — test console</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #171a23; --panel2: #1e2230; --line: #2a2f40; --text: #e6e8ef; --muted: #8b91a5;
+    --accent: #f05a9a; --ok: #3ecf8e; --bad: #ff5c6c; --warn: #f5b84a;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
+  header h1 span { color: var(--accent); }
+  .target { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  select, input, textarea, button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+  select, input { padding: 6px 10px; }
+  input#custom { width: 330px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); } .dot.bad { background: var(--bad); }
+  main { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 59px); }
+  nav { border-right: 1px solid var(--line); padding: 16px; background: var(--panel); }
+  nav h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 4px 0 10px; }
+  nav button { display: block; width: 100%; text-align: left; padding: 9px 12px; margin-bottom: 7px; cursor: pointer; }
+  nav button:hover { border-color: var(--accent); }
+  nav button small { display: block; color: var(--muted); font-size: 12px; }
+  nav button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; text-align: center; }
+  nav button:disabled { opacity: .5; cursor: wait; }
+  .llm { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .llm textarea { width: 100%; height: 120px; padding: 8px; resize: vertical; font-size: 13px; }
+  .llm label { color: var(--muted); font-size: 12px; display: block; margin: 6px 0 4px; }
+  .llm input { width: 100%; }
+  section#out { padding: 18px 22px; overflow: auto; }
+  .summary { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .pill { padding: 6px 12px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-weight: 600; }
+  .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); }
+  .group { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+  .group > h3 { margin: 0; padding: 11px 14px; font-size: 14px; background: var(--panel2); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .group > h3 small { color: var(--muted); font-weight: 400; }
+  .row { border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row summary { display: grid; grid-template-columns: 58px 1fr 70px 70px; gap: 10px; align-items: center; padding: 8px 14px; cursor: pointer; list-style: none; }
+  .row summary::-webkit-details-marker { display: none; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 0; border-radius: 6px; text-align: center; }
+  .badge.ok { background: rgba(62,207,142,.15); color: var(--ok); } .badge.bad { background: rgba(255,92,108,.15); color: var(--bad); }
+  .badge.info { background: rgba(240,90,154,.15); color: var(--accent); }
+  .status, .ms { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; }
+  .detail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 12px; }
+  .detail div h4 { margin: 4px 0; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  pre { margin: 0; padding: 10px; background: #0b0d13; border: 1px solid var(--line); border-radius: 8px; font: 12px/1.4 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 300px; overflow: auto; }
+  .diff { color: var(--bad); font-family: var(--mono); font-size: 12px; padding: 0 14px 6px; }
+  .note { color: var(--muted); padding: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NIGHT <span>WATCH</span> · test console</h1>
+  <div class="target">
+    <span class="dot" id="dot"></span>
+    <select id="targetSel">
+      <option value="https://night-watch-problem-production.up.railway.app">Live (Railway)</option>
+      <option value="http://localhost:3000">Local (localhost:3000)</option>
+      <option value="custom">Custom…</option>
+    </select>
+    <input id="custom" placeholder="https://your-service" style="display:none">
+    <button id="healthBtn" style="padding:6px 12px;cursor:pointer">Health</button>
+  </div>
+</header>
+<main>
+  <nav>
+    <h2>Scenarios</h2>
+    <button class="primary" data-run="all">▶ Run all</button>
+    <button data-run="night0">1 · Night 0 replay<small>practice night, incl. out-of-order wave</small></button>
+    <button data-run="validation">2 · Validation<small>400 error codes</small></button>
+    <button data-run="ordering">3 · Out-of-order &amp; lost events<small>ordering, gap give-up, STALE_SEQ</small></button>
+    <button data-run="dupes">4 · Idempotency<small>duplicates, PAYLOAD_MISMATCH</small></button>
+    <button data-run="ledger">5 · Rules &amp; ledger<small>HOLD, DECLINE+FREEZE, verdict, frozen, INTERNAL</small></button>
+    <button data-run="capacity">6 · Hold capacity<small>HOLD_CAPACITY_EXCEEDED, LEGIT</small></button>
+    <button data-run="burst">7 · Concurrency burst<small>30 simultaneous withdrawals</small></button>
+    <button data-run="isolation">8 · Isolation<small>two nights, same seqs</small></button>
+    <div class="llm">
+      <h2>9 · Live LLM rule</h2>
+      <label>Rule, in the desk's English</label>
+      <textarea id="ruleText">Hold it for the analysts as a social engineering scam if both the customer is aged 60 or more and the amount is more than 1000 Taka. Keep checking the rest.</textarea>
+      <label>Transfer amount (customer is aged 60+)</label>
+      <input id="ruleAmount" type="number" value="5000">
+      <button data-run="llm" style="margin-top:8px">▶ Compile &amp; apply</button>
+    </div>
+  </nav>
+  <section id="out">
+    <div class="note">Pick a scenario on the left. Every check sends real events to the selected service and compares the answer with the expected one.</div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const out = $('#out');
+let pass = 0, fail = 0;
+
+const target = () => $('#targetSel').value === 'custom' ? $('#custom').value.trim() : $('#targetSel').value;
+$('#targetSel').onchange = () => { $('#custom').style.display = $('#targetSel').value === 'custom' ? '' : 'none'; health(); };
+
+async function call(body) {
+  const r = await fetch('/api/decide?target=' + encodeURIComponent(target()), {
+    method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+  const j = await r.json();
+  let parsed; try { parsed = JSON.parse(j.body); } catch { parsed = j.body; }
+  return { status: j.status, ms: j.ms, body: parsed };
+}
+async function health() {
+  $('#dot').className = 'dot';
+  try {
+    const j = await (await fetch('/api/health?target=' + encodeURIComponent(target()))).json();
+    $('#dot').className = 'dot ' + (j.status === 200 ? 'ok' : 'bad');
+    return j;
+  } catch { $('#dot').className = 'dot bad'; }
+}
+$('#healthBtn').onclick = async () => {
+  const g = group('Health check', target());
+  const j = await health();
+  row(g, 'GET /health', { status: 200, status_ok: 'ok' }, { status: j?.status, ms: j?.ms, body: j?.body }, (got) => got.status === 200);
+};
+
+// ---------- rendering ----------
+function resetOut() { out.innerHTML = '<div class="summary"><span class="pill ok" id="pOk">0 passed</span><span class="pill bad" id="pBad">0 failed</span><span class="pill" id="pTarget"></span></div>'; pass = fail = 0; $('#pTarget').textContent = 'target: ' + target(); }
+function bump() { $('#pOk').textContent = pass + ' passed'; $('#pBad').textContent = fail + ' failed'; }
+function group(title, sub) {
+  if (!$('#pOk')) resetOut();
+  const g = document.createElement('div'); g.className = 'group';
+  g.innerHTML = `<h3>${title}<small>${sub ?? ''}</small></h3>`;
+  out.appendChild(g); g.scrollIntoView({ behavior: 'smooth', block: 'end' }); return g;
+}
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const pretty = (v) => esc(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
+/** A check: `want` holds the expected fields (status + body fields); `got` is {status, ms, body}. */
+function row(g, name, want, got, customOk, request) {
+  const diffs = [];
+  if (!customOk) {
+    for (const [k, v] of Object.entries(want)) {
+      const gv = k === 'status' ? got.status : got.body?.[k];
+      if (JSON.stringify(gv) !== JSON.stringify(v)) diffs.push(`${k}: got ${JSON.stringify(gv)}, want ${JSON.stringify(v)}`);
+    }
+  }
+  const ok = customOk ? customOk(got) : diffs.length === 0;
+  ok ? pass++ : fail++; bump();
+  const d = document.createElement('details'); d.className = 'row';
+  d.innerHTML = `<summary><span class="badge ${ok ? 'ok' : 'bad'}">${ok ? 'PASS' : 'FAIL'}</span><span>${esc(name)}</span>
+    <span class="status">${got.status ?? ''}</span><span class="ms">${got.ms ?? ''} ms</span></summary>
+    ${diffs.length ? `<div class="diff">${diffs.map(esc).join('<br>')}</div>` : ''}
+    <div class="detail"><div><h4>Request</h4><pre>${request ? pretty(request) : '—'}</pre></div>
+    <div><h4>Response</h4><pre>${pretty(got.body)}</pre></div></div>`;
+  g.appendChild(d);
+}
+async function check(g, name, request, want, customOk) {
+  const got = await call(request);
+  row(g, name, want, got, customOk, request);
+  return got;
+}
+
+// ---------- event builders ----------
+const uid = (p) => `DEMO-${p}-${Date.now().toString(36)}`;
+const ts = (m) => { const h = 22 + Math.floor((30 + m) / 60), mm = (30 + m) % 60; return `2026-12-10T${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+06:00`; };
+const cust = (id, extra = {}) => ({ id, segment: 'SALARIED', age_band: '26-35', avg_monthly_out: 30000, home_geo: 'Rajshahi', account_age_days: 1460, last_active_days: 1, ...extra });
+const ev = (sid, seq, type, extra = {}) => ({ session_id: sid, seq, type, ts: ts(seq), received_at: ts(seq), ...extra });
+const ruleset = (decision = 'APPROVE', reason = 'NONE', rules = []) => ({ version: 'DEMO', default: { decision, reason }, rules });
+const start = (sid, { cap = 5, rules = ruleset(), accounts } = {}) => ev(sid, 1, 'SESSION_START', { config: {
+  night_start: ts(0), night_end: '2026-12-11T04:00:00+06:00', hold_capacity_per_hour: cap, gap_timeout_ms: 1500,
+  accounts: accounts ?? [{ account_id: 'A-1', customer_id: 'C-1', balance: 200000 }, { account_id: 'A-2', customer_id: 'C-2', balance: 500 }, { account_id: 'A-3', customer_id: 'C-3', balance: 0 }],
+  rules } });
+const login = (sid, seq, c = 'C-1', success = false) => ev(sid, seq, 'LOGIN', { customer: cust(c), device_id: 'D-1', geo: 'Dhaka', success });
+const transfer = (sid, seq, acct, c, amount, extra = {}) => ev(sid, seq, 'TRANSFER', { customer: cust(c), account_id: acct, amount, rail: 'NPSB', device_id: 'D-1', geo: 'Dhaka',
+  counterparty: { account_id: 'X-9', bank: 'Eastern Bank', name: 'Rakib Traders', first_seen: null }, ...extra });
+const ACK = { status: 200, decision: 'ACK', reason_codes: ['NONE'], matched_rules: [], actions: [] };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let night0 = null;
+const getNight0 = async () => night0 ??= await (await fetch('/night0.json')).json();
+
+// ---------- scenarios ----------
+const S = {
+  async night0() {
+    const n = await getNight0(), sid = uid('N0');
+    const g = group('1 · Night 0 replay', 'practice night P-03 · expected answers from the organizers');
+    const send = (d) => check(g, `seq ${d.event.seq} ${d.event.type}${d.wave === 'ooo' ? '  (out-of-order wave)' : ''}`, { ...d.event, session_id: sid },
+      { status: d.status, ...Object.fromEntries(['decision', 'reason_codes', 'matched_rules', 'actions', 'balance_after', 'facts'].filter((k) => k in d.body).map((k) => [k, d.body[k]])) });
+    const ds = n.deliveries;
+    for (let i = 0; i < ds.length;) {
+      if (ds[i].wave === 'ooo') {
+        const wave = []; while (i < ds.length && ds[i].wave === 'ooo') wave.push(ds[i++]);
+        await Promise.all(n.waves[0].order.map((seq, k) => sleep(k * 60).then(() => send(wave.find((w) => w.event.seq === seq)))));
+      } else await send(ds[i++]);
+    }
+  },
+  async validation() {
+    const sid = uid('VAL'), g = group('2 · Validation', 'each bad event has exactly one problem → 400 with its code');
+    await check(g, 'body is not JSON', 'abc', { status: 400, error: 'MALFORMED_JSON' });
+    await check(g, 'event for a session that never started', login(uid('NONE'), 2), { status: 400, error: 'UNKNOWN_SESSION' });
+    await check(g, 'SESSION_START', start(sid), ACK);
+    const noTs = login(sid, 2); delete noTs.ts;
+    await check(g, 'missing ts', noTs, { status: 400, error: 'MISSING_FIELD' });
+    await check(g, 'ts on 30 February', { ...login(sid, 2), ts: '2026-02-30T10:00:00+06:00' }, { status: 400, error: 'INVALID_FIELD' });
+    await check(g, 'unknown event type', { ...login(sid, 2), type: 'PAYMENT' }, { status: 400, error: 'UNKNOWN_TYPE' });
+    await check(g, 'amount 0', transfer(sid, 2, 'A-1', 'C-1', 0), { status: 400, error: 'INVALID_FIELD' });
+    await check(g, 'account not in this night', transfer(sid, 2, 'A-999', 'C-1', 10), { status: 400, error: 'UNKNOWN_ACCOUNT' });
+    await check(g, 'the valid seq 2 is still accepted (bad events did not take its turn)', login(sid, 2), ACK);
+  },
+  async ordering() {
+    const sid = uid('ORD'), g = group('3 · Out-of-order & lost events', 'gap_timeout_ms = 1500');
+    await check(g, 'SESSION_START', start(sid), ACK);
+    const t0 = Date.now();
+    await Promise.all([check(g, 'seq 3 arrives FIRST, waits for seq 2', login(sid, 3), ACK), sleep(80).then(() => check(g, 'seq 2 arrives, both answered in order', login(sid, 2), ACK))]);
+    const g5 = Date.now();
+    await check(g, 'seq 5 arrives; seq 4 never comes → given up after 1.5 s', login(sid, 5), ACK, (got) => got.status === 200 && Date.now() - g5 >= 1400);
+    await check(g, 'late copy of the given-up seq 4', login(sid, 4), { status: 409, error: 'STALE_SEQ' });
+  },
+  async dupes() {
+    const sid = uid('DUP'), g = group('4 · Idempotency', 'same seq, same payload → the first answer; different payload → 409');
+    await check(g, 'SESSION_START', start(sid), ACK);
+    const t = transfer(sid, 2, 'A-1', 'C-1', 1000);
+    const first = await check(g, 'transfer of 1000 (first delivery)', t, { decision: 'APPROVE', balance_after: 199000 });
+    await check(g, 'exact duplicate → same answer, charged once', t, { decision: first.body.decision, balance_after: 199000 });
+    await check(g, 'duplicate with a different received_at → still the same event', { ...t, received_at: ts(9) }, { balance_after: 199000 });
+    await check(g, 'same seq, different amount', { ...t, amount: 999 }, { status: 409, error: 'PAYLOAD_MISMATCH' });
+    await check(g, 'next transfer sees 199000 − 1000', transfer(sid, 3, 'A-1', 'C-1', 1000), { balance_after: 198000 });
+  },
+  async ledger() {
+    const n = await getNight0(), sid = uid('LED'), g = group('5 · Rules & ledger', 'Night 0 rules R-ATO-02 (decline + freeze) and R-ATO-03 (hold)');
+    await check(g, 'SESSION_START with the Night 0 R-2 rules', start(sid, { rules: n.deliveries[4].event.rules }), ACK);
+    await check(g, 'SIM swap', ev(sid, 2, 'SIM_SWAP', { customer: cust('C-1') }), ACK);
+    await check(g, 'failed login', login(sid, 3), ACK);
+    await check(g, 'failed login', login(sid, 4), ACK);
+    await check(g, 'transfer 15000 to a new payee → HOLD by R-ATO-03', transfer(sid, 5, 'A-1', 'C-1', 15000),
+      { decision: 'HOLD', reason_codes: ['ACCOUNT_TAKEOVER'], matched_rules: ['R-ATO-03'], balance_after: 185000,
+        facts: { 'f.mins_since_sim_swap': 3, 'counterparty.is_new': true, 'f.out_count_10m': 0, 'f.failed_logins_45m': 2 } });
+    await check(g, 'another new-payee transfer 1 min later → R-ATO-02: DECLINE + FREEZE', transfer(sid, 6, 'A-1', 'C-1', 15000),
+      { decision: 'DECLINE', reason_codes: ['ACCOUNT_TAKEOVER'], matched_rules: ['R-ATO-02'], actions: [{ type: 'FREEZE', account_id: 'A-1' }], balance_after: 185000 });
+    await check(g, 'analyst verdict FRAUD on the hold (seq 5) → money released', ev(sid, 7, 'ANALYST_VERDICT', { ref_seq: 5, verdict: 'FRAUD' }), ACK);
+    await check(g, 'frozen account → DECLINE ACCOUNT_FROZEN (balance shows the release)', transfer(sid, 8, 'A-1', 'C-1', 10),
+      { decision: 'DECLINE', reason_codes: ['ACCOUNT_FROZEN'], matched_rules: [], balance_after: 200000 });
+    await check(g, 'salary into the frozen account is still credited', ev(sid, 9, 'SALARY_CREDIT', { customer: cust('C-1'), account_id: 'A-1', amount: 1000, source: 'ACME' }),
+      { decision: 'APPROVE', reason_codes: ['NONE'], balance_after: 201000 });
+    await check(g, 'INTERNAL transfer A-2 → A-3 (100)', transfer(sid, 10, 'A-2', 'C-2', 100, { rail: 'INTERNAL', counterparty: { account_id: 'A-3', bank: 'Byte City Bank', name: 'C3', first_seen: '2026-01-01' } }),
+      { decision: 'APPROVE', balance_after: 400 });
+    await check(g, 'A-3 started at 0 and can now spend the 100 it received', transfer(sid, 11, 'A-3', 'C-3', 100, { counterparty: { account_id: 'X-1', bank: 'B', name: 'N', first_seen: '2026-01-01' } }),
+      { decision: 'APPROVE', balance_after: 0 });
+    await check(g, 'A-3 has nothing left → INSUFFICIENT_FUNDS', transfer(sid, 12, 'A-3', 'C-3', 1, { counterparty: { account_id: 'X-1', bank: 'B', name: 'N', first_seen: '2026-01-01' } }),
+      { decision: 'DECLINE', reason_codes: ['INSUFFICIENT_FUNDS'], balance_after: 0 });
+  },
+  async capacity() {
+    const sid = uid('CAP'), g = group('6 · Hold capacity', 'hold_capacity_per_hour = 1, default decision HOLD');
+    await check(g, 'SESSION_START', start(sid, { cap: 1, rules: ruleset('HOLD', 'NONE'), accounts: [{ account_id: 'A-1', customer_id: 'C-1', balance: 1000 }] }), ACK);
+    await check(g, '1st HOLD this hour → reserved', transfer(sid, 2, 'A-1', 'C-1', 100), { decision: 'HOLD', balance_after: 900 });
+    await check(g, '2nd HOLD, capacity used → APPROVE HOLD_CAPACITY_EXCEEDED', transfer(sid, 3, 'A-1', 'C-1', 100), { decision: 'APPROVE', reason_codes: ['HOLD_CAPACITY_EXCEEDED'], balance_after: 800 });
+    await check(g, 'analyst says LEGIT on the hold → captured', ev(sid, 4, 'ANALYST_VERDICT', { ref_seq: 2, verdict: 'LEGIT' }), ACK);
+    await check(g, 'balance still 800: spend it all', transfer(sid, 5, 'A-1', 'C-1', 800), { decision: 'APPROVE', balance_after: 0 });
+  },
+  async burst() {
+    const sid = uid('BUR'), g = group('7 · Concurrency burst', '30 withdrawals of 70 sent at the same moment, balance 1000');
+    await check(g, 'SESSION_START', start(sid, { accounts: [{ account_id: 'A-1', customer_id: 'C-1', balance: 1000 }] }), ACK);
+    const seqs = Array.from({ length: 30 }, (_, i) => i + 2);
+    const res = await Promise.all(seqs.map((s) => call(transfer(sid, s, 'A-1', 'C-1', 70, { counterparty: { account_id: 'X-1', bank: 'B', name: 'N', first_seen: '2026-01-01' } }))));
+    const approved = res.filter((r) => r.body?.decision === 'APPROVE').length;
+    const minBal = Math.min(...res.map((r) => r.body?.balance_after ?? 0));
+    const firstDecline = res.findIndex((r) => r.body?.reason_codes?.[0] === 'INSUFFICIENT_FUNDS');
+    row(g, `14 approved (1000 / 70), then INSUFFICIENT_FUNDS, in seq order; never below 0`,
+      {}, { status: 200, ms: Math.max(...res.map((r) => r.ms)), body: { approved, declined: 30 - approved, lowest_balance_after: minBal, first_decline_seq: seqs[firstDecline], balances_in_seq_order: res.map((r) => r.body?.balance_after) } },
+      () => approved === 14 && minBal === 20 && firstDecline === 14);
+  },
+  async isolation() {
+    const a = uid('ISO-A'), b = uid('ISO-B'), g = group('8 · Isolation', 'two nights with the same account ids and seq numbers');
+    await Promise.all([call(start(a, { accounts: [{ account_id: 'A-1', customer_id: 'C-1', balance: 1000 }] })), call(start(b, { accounts: [{ account_id: 'A-1', customer_id: 'C-1', balance: 50 }] }))]);
+    await Promise.all([
+      check(g, 'night A: A-1 spends 600 of its 1000', transfer(a, 2, 'A-1', 'C-1', 600), { decision: 'APPROVE', balance_after: 400 }),
+      check(g, 'night B: A-1 has only 50 → INSUFFICIENT_FUNDS', transfer(b, 2, 'A-1', 'C-1', 600), { decision: 'DECLINE', reason_codes: ['INSUFFICIENT_FUNDS'], balance_after: 50 }),
+    ]);
+  },
+  async llm() {
+    const sid = uid('LLM'), text = $('#ruleText').value.trim(), amount = Number($('#ruleAmount').value) || 1;
+    const g = group('9 · Live LLM rule', 'a rule the service has never seen: compiled by the LLM, then applied');
+    await check(g, 'SESSION_START with the rule (ACK at once; compiling runs in the background)',
+      start(sid, { rules: ruleset('APPROVE', 'NONE', [{ id: 'R-DEMO', priority: 10, enabled: true, text }]) }), ACK);
+    const got = await call(transfer(sid, 2, 'A-1', 'C-1', amount, { customer: cust('C-1', { segment: 'ELDERLY', age_band: '60+' }) }));
+    row(g, `transfer of ${amount} by a customer aged 60+ → result of the compiled rule`, {}, got,
+      () => got.status === 200 && Array.isArray(got.body?.matched_rules),
+      transfer(sid, 2, 'A-1', 'C-1', amount, { customer: cust('C-1', { segment: 'ELDERLY', age_band: '60+' }) }));
+  },
+};
+
+document.querySelectorAll('[data-run]').forEach((b) => b.onclick = async () => {
+  const which = b.dataset.run;
+  document.querySelectorAll('nav button').forEach((x) => x.disabled = true);
+  try {
+    resetOut();
+    await health();
+    const list = which === 'all' ? ['night0', 'validation', 'ordering', 'dupes', 'ledger', 'capacity', 'burst', 'isolation'] : [which];
+    for (const s of list) await S[s]();
+  } catch (e) { group('Error', esc(e.message)); }
+  finally { document.querySelectorAll('nav button').forEach((x) => x.disabled = false); }
+});
+health();
+</script>
+</body>
+</html>
