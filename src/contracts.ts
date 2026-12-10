@@ -1,15 +1,22 @@
 // SHARED, FROZEN after S0 (plan §8, §11.1). Change only with both members agreeing.
 // Types only: nothing here emits runtime logic except the two Sets.
+// Types shared by the service and the rules engine (src/rules).
 
 export type EventType =
   | 'ANALYST_VERDICT' | 'BENEFICIARY_ADD' | 'BILL_PAY' | 'CARD_TXN' | 'DEVICE_CHANGE'
   | 'LOGIN' | 'MFS_CASHOUT' | 'PASSWORD_RESET' | 'REMITTANCE_IN' | 'RULES_UPDATE'
   | 'SALARY_CREDIT' | 'SESSION_END' | 'SESSION_START' | 'SIM_SWAP' | 'TRANSFER';
 
+export const EVENT_TYPES: ReadonlySet<string> = new Set<EventType>([
+  'ANALYST_VERDICT', 'BENEFICIARY_ADD', 'BILL_PAY', 'CARD_TXN', 'DEVICE_CHANGE',
+  'LOGIN', 'MFS_CASHOUT', 'PASSWORD_RESET', 'REMITTANCE_IN', 'RULES_UPDATE',
+  'SALARY_CREDIT', 'SESSION_END', 'SESSION_START', 'SIM_SWAP', 'TRANSFER',
+]);
 export const MONEY_IN: ReadonlySet<string> = new Set<EventType>(['SALARY_CREDIT', 'REMITTANCE_IN']);
 export const MONEY_OUT: ReadonlySet<string> = new Set<EventType>(['TRANSFER', 'MFS_CASHOUT', 'CARD_TXN', 'BILL_PAY']);
 
 export type Decision = 'APPROVE' | 'HOLD' | 'DECLINE';
+/** A validated event: the raw JSON object exactly as received. */
 export type Ev = Record<string, any> & { session_id: string; seq: number; type: EventType; ts: string };
 export type FactValue = string | number | boolean | null;
 

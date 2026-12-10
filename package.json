@@ -1,16 +1,16 @@
 {
   "name": "night-watch",
   "version": "1.0.0",
-  "description": "",
-  "main": "dist/server.js",
+  "description": "Night Watch real-time fraud rule engine (BYTE CITY AI Hackathon, RUET CSE Fest 2K27)",
+  "main": "dist/main.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch src/main.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
-    "test:a": "vitest run test/a --passWithNoTests",
-    "test:b": "vitest run test/b --passWithNoTests",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:a": "vitest run test/a",
+    "test:b": "vitest run test/b",
     "replay": "tsx test/replayNight0.ts"
   },
   "repository": {
@@ -26,6 +26,7 @@
   },
   "homepage": "https://github.com/Mishalx21/Night-Watch-Problem#readme",
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "express": "^5.3.0"
   },
   "devDependencies": {
